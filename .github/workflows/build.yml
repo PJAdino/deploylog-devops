@@ -1,5 +1,5 @@
 
-name: Build and validate
+name: Build, validate and deploy
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-24.04
 
     steps:
@@ -44,3 +44,50 @@ jobs:
           -e DB_PORT=5432
           deploylog:${{ github.sha }}
           python manage.py check
+
+      - name: Package Docker image
+        run: |
+          docker save deploylog:${GITHUB_SHA} | gzip -1 > deploylog-${GITHUB_SHA}.tar.gz
+          sha256sum deploylog-${GITHUB_SHA}.tar.gz > deploylog-${GITHUB_SHA}.tar.gz.sha256
+
+      - name: Upload deployment artifacts
+        env:
+          STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+          STORAGE_CONTAINER: ${{ vars.AZURE_STORAGE_CONTAINER }}
+        run: |
+          az storage blob upload \
+            --account-name "$STORAGE_ACCOUNT" \
+            --container-name "$STORAGE_CONTAINER" \
+            --name "deploylog-${GITHUB_SHA}.tar.gz" \
+            --file "deploylog-${GITHUB_SHA}.tar.gz" \
+            --auth-mode login --overwrite true
+
+          az storage blob upload \
+            --account-name "$STORAGE_ACCOUNT" \
+            --container-name "$STORAGE_CONTAINER" \
+            --name "deploylog-${GITHUB_SHA}.tar.gz.sha256" \
+            --file "deploylog-${GITHUB_SHA}.tar.gz.sha256" \
+            --auth-mode login --overwrite true
+
+          az storage blob upload \
+            --account-name "$STORAGE_ACCOUNT" \
+            --container-name "$STORAGE_CONTAINER" \
+            --name docker-compose.deploy.yml \
+            --file docker-compose.deploy.yml \
+            --auth-mode login --overwrite true
+
+      - name: Deploy to Azure VM
+        env:
+          STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+          STORAGE_CONTAINER: ${{ vars.AZURE_STORAGE_CONTAINER }}
+        run: |
+          az vm run-command invoke \
+            --resource-group rg-deploylog-assessment \
+            --name deploylog-iac-vm \
+            --command-id RunShellScript \
+            --scripts "$(cat scripts/deploy-vm.sh)" \
+            --parameters \
+              "image_sha=${GITHUB_SHA}" \
+              "storage_account=${STORAGE_ACCOUNT}" \
+              "storage_container=${STORAGE_CONTAINER}"
+
