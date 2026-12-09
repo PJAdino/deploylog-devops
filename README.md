@@ -78,6 +78,8 @@ The workflow:
 
 The virtual machine uses its managed identity to retrieve the deployment artifacts, verify the image checksum, load the image and deploy the application using Docker Compose.
 
+SSH access is used for manual administration of the Azure virtual machine during Task 3. GitHub Actions does not use the administrator SSH key for deployment. Instead, the workflow authenticates to Azure using GitHub OIDC and invokes the deployment script through Azure VM Run Command. The VM's managed identity retrieves the deployment artifacts from Azure Blob Storage.
+
 ### Monitoring layer
 
 Prometheus collects metrics from the application availability probe, virtual machine, PostgreSQL exporter and Prometheus itself.
