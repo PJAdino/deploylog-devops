@@ -12,3 +12,11 @@ __pycache__/
 # PostgreSQL dumps and backups
 *.sql
 *.dump
+
+# Terraform local state and working files
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Local editor settings
+.vscode/
