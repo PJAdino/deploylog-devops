@@ -45,7 +45,7 @@ resource "azurerm_network_security_group" "main" {
     protocol                   = "Tcp"
     source_port_range          = "*"
     destination_port_range     = "22"
-    source_address_prefix      = "197.138.73.2/32"
+    source_address_prefix      = "197.232.20.48/32"
     destination_address_prefix = "*"
   }
 
@@ -60,8 +60,19 @@ resource "azurerm_network_security_group" "main" {
     source_address_prefix      = "*"
     destination_address_prefix = "*"
   }
-}
 
+  security_rule {
+    name                       = "Allow-HTTPS"
+    priority                   = 1003
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "443"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
+}
 resource "azurerm_public_ip" "main" {
   name                = "pip-deploylog-iac"
   resource_group_name = data.azurerm_resource_group.assessment.name
@@ -94,6 +105,10 @@ resource "azurerm_linux_virtual_machine" "main" {
   resource_group_name = data.azurerm_resource_group.assessment.name
   location            = local.location
   size                = "Standard_B2als_v2"
+
+  identity {
+    type = "SystemAssigned"
+  }
 
   admin_username                  = "azureuser"
   disable_password_authentication = true

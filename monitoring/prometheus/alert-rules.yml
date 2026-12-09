@@ -1,0 +1,65 @@
+groups:
+  - name: deploylog-alerts
+    rules:
+      - alert: ApplicationHealthCheckFailed
+        expr: probe_success{job="blackbox"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Deployment Logs application is unreachable
+          description: The application health endpoint has failed for at least one minute.
+
+      - alert: PostgreSQLUnavailable
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: PostgreSQL database is unavailable
+          description: PostgreSQL exporter cannot connect to the database.
+
+      - alert: PostgreSQLExporterDown
+        expr: up{job="postgres-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: PostgreSQL exporter is unreachable
+          description: Prometheus cannot scrape PostgreSQL exporter metrics.
+
+      - alert: NodeExporterDown
+        expr: up{job="node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: VM metrics exporter is unreachable
+          description: Prometheus cannot collect VM metrics.
+
+      - alert: HighCPUUsage
+        expr: 100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: High VM CPU usage
+          description: CPU usage has exceeded 85 percent for five minutes.
+
+      - alert: HighMemoryUsage
+        expr: (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) < 0.10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: VM memory is running low
+          description: Less than 10 percent of VM memory is available.
+
+      - alert: HighDiskUsage
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) < 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: VM disk space is running low
+          description: Less than 15 percent of filesystem space is available.
